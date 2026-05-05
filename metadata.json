@@ -1,0 +1,6 @@
+{
+  "name": "Mane-Kelsa (ಮನೆ-ಕೆಲಸ)",
+  "description": "Hyper-local work directory for domestic workers and gardeners in small towns. Features real-time availability, direct calling, and localized Kannada interface.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["real-time", "localization"]
+}

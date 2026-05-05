@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Worker validation
+    function isValidWorker(worker) {
+      return worker.keys().hasAll(['name', 'skill', 'dailyRate', 'isAvailable', 'area', 'phone', 'ownerId', 'updatedAt', 'thumbsUp'])
+        && worker.keys().size() == 9
+        && worker.name is string && worker.name.size() >= 2 && worker.name.size() <= 100
+        && worker.skill in ['Cleaning', 'Gardening', 'Cooking', 'Driving', 'Plumbing', 'Carpentry']
+        && worker.dailyRate is number && worker.dailyRate >= 0
+        && worker.isAvailable is bool
+        && worker.area is string && worker.area.size() >= 2 && worker.area.size() <= 100
+        && worker.phone is string && worker.phone.matches('^[0-9+ ]{10,15}$')
+        && worker.ownerId == request.auth.uid
+        && worker.updatedAt == request.time
+        && worker.thumbsUp is number;
+    }
+
+    // Ratings validation
+    function isValidRating(rating) {
+      return rating.keys().hasAll(['workerId', 'userId', 'createdAt'])
+        && rating.keys().size() == 3
+        && rating.workerId is string
+        && rating.userId == request.auth.uid
+        && rating.createdAt == request.time;
+    }
+
+    // Collection matches
+    match /workers/{workerId} {
+      allow read: if true; // Public directory
+      allow create: if isSignedIn() && isValidWorker(incoming());
+      allow update: if isSignedIn() && (
+        (isOwner(existing().ownerId) && (
+          // Full update or availability toggle
+          isValidWorker(incoming()) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['isAvailable', 'updatedAt']) && incoming().isAvailable is bool && incoming().updatedAt == request.time)
+        )) ||
+        // Action: Thumbs Up (Allow any signed-in user to increment)
+        (incoming().diff(existing()).affectedKeys().hasOnly(['thumbsUp']) && incoming().thumbsUp == existing().thumbsUp + 1)
+      );
+      allow delete: if isOwner(existing().ownerId);
+    }
+
+    match /ratings/{ratingId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidRating(incoming()) && !exists(/databases/$(database)/documents/ratings/$(ratingId));
+      allow delete: if isOwner(existing().userId);
+    }
+  }
+}

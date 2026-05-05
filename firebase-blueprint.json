@@ -1,0 +1,43 @@
+{
+  "entities": {
+    "Worker": {
+      "title": "Worker Profile",
+      "description": "Details of a domestic worker or gardener",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name of the worker" },
+        "skill": { "type": "string", "description": "Primary skill (e.g., Cleaning, Gardening)", "enum": ["Cleaning", "Gardening", "Cooking", "Driving", "Plumbing", "Carpentry"] },
+        "photoUrl": { "type": "string", "description": "Profile picture URL" },
+        "dailyRate": { "type": "number", "description": "Daily charges in INR" },
+        "isAvailable": { "type": "boolean", "description": "Current availability status" },
+        "area": { "type": "string", "description": "Street or area name" },
+        "phone": { "type": "string", "description": "Contact number" },
+        "thumbsUp": { "type": "number", "description": "Total thumbs up from employers" },
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the worker" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["name", "skill", "dailyRate", "isAvailable", "area", "phone", "ownerId", "updatedAt"]
+    },
+    "Rating": {
+      "title": "Thumb Rating",
+      "description": "A simple thumbs up to build trust",
+      "type": "object",
+      "properties": {
+        "workerId": { "type": "string", "description": "ID of the worker being rated" },
+        "userId": { "type": "string", "description": "ID of the user who rated" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workerId", "userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "workers": {
+      "schema": "Worker",
+      "description": "Collection of available workers"
+    },
+    "ratings": {
+      "schema": "Rating",
+      "description": "Collection of thumbs-up ratings"
+    }
+  }
+}
